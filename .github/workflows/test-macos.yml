@@ -1,0 +1,14 @@
+name: macOS smoke test
+on:
+  workflow_dispatch:
+jobs:
+  ping:
+    strategy:
+      matrix:
+        os: [macos-latest, macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: hello
+        run: |
+          sw_vers
+          xcodebuild -version || true
