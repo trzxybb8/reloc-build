@@ -1,8 +1,5 @@
 name: Build unsigned IPA
 
-# 在 GitHub 的 macOS 云机器上编译 Reloc，产出未签名 IPA，供本地自签安装。
-# 用法：放到 fork 仓库的 .github/workflows/build-ipa.yml，然后在 Actions 里手动运行。
-
 on:
   workflow_dispatch:
   push:
@@ -10,8 +7,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14          # Xcode 15.x，与 project.yml 里 xcodeVersion 15.0 匹配
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 40
 
     steps:
       - name: Checkout
@@ -19,8 +16,9 @@ jobs:
 
       - name: Show toolchain
         run: |
+          sw_vers
           xcodebuild -version
-          xcode-select -p
+          ls /Applications | grep -i xcode || true
 
       - name: Install XcodeGen
         run: |
@@ -32,7 +30,7 @@ jobs:
 
       - name: Build (unsigned)
         run: |
-          set -eux
+          set -o pipefail
           xcodebuild build \
             -project Reloc.xcodeproj \
             -scheme Reloc \
@@ -42,7 +40,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | tail -n 120
 
       - name: Package IPA
         run: |
@@ -58,8 +56,6 @@ jobs:
           cp -R "$APP_PATH" Payload/
           zip -qr Reloc.ipa Payload
           ls -lh Reloc.ipa
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" || true
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist" || true
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
